@@ -42,7 +42,7 @@ The techniques behind the levers come from the public forks named in `README.md`
 ## The logo
 
 `assets/manatee-logo.png` is original art made for this project (a manatee in a helmet,
-Vice City palette). It is released under CC BY 4.0; keep the attribution when you reuse
+sunset palette). It is released under CC BY 4.0; keep the attribution when you reuse
 it.
 
 ## No warranty

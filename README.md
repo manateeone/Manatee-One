@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="assets/manatee-logo.png" width="720" alt="Manatee One — a manatee in a helmet, Vice City palette"/>
+<img src="assets/manatee-logo.png" width="720" alt="Manatee One — a manatee in a helmet, sunset palette"/>
 
 **Low-end · high seas — a measured playbook for playing an Xbox Series compatibility-layer port on a 4 GB NVIDIA card.**
 

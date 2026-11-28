@@ -82,7 +82,7 @@ this scene comes from attacking the wrong one.
 | No Wave64 | Console shaders are 64-wide waves; a 32-lane host card draws each console wave as two host waves. Every translation pays this tax. |
 | No DLSS | DLSS needs tensor cores. GTX 16-series cards have none. Nothing brings DLSS to them. |
 | No frame generation | Needs optical-flow hardware. Same story. |
-| No FSR 4 | The Series S profile's shipping FSR 4 path only runs on RDNA4-class cards. On any other card it fails to build its pipeline states and then hands the title a null it dereferences. |
+| No FSR 4 | The Series S profile's shipping FSR 4 path only runs on RDNA4-class cards. On any other card it fails to build its pipeline states and then hands the title a null it dereferences. This is the first wall everyone hits: the exact log strings and the fix are in [When it goes wrong](#when-it-goes-wrong--the-symptom-table) |
 
 An OS upgrade does not change any of these. Agility SDK and a new driver help with
 everything else, but these four are silicon.
@@ -171,6 +171,48 @@ git apply patches\001-texture-drop-mips.patch
 git apply patches\002-fidelityfx-upscaler-dir.patch
 cargo build --release --locked -p victory --features agility-sdk
 ```
+
+### When it goes wrong — the symptom table
+
+Everything here was seen in a real log on this card class. Match your log against the
+strings; the fix column tells you which patch, switch or step it is.
+
+**Startup**
+
+| What you see | What it is | The fix |
+| --- | --- | --- |
+| The run exits at once, or nothing happens and no error prints — sometimes a line about root-signature flags (a `c00` refusal) | The OS's built-in Direct3D 12 runtime refuses the title's bindless root signature | Patch 000 + `D3D12Core.dll` in `target\release\D3D12\` ([Part 4](#part-4--build-recipes)). Check the DLL first — it is the most common "nothing happens at all" |
+| The pipeline library is rejected with `created for a different version` | You changed the driver or the build; the driver's own shader cache is invalid | Re-warm ([Part 5](#part-5--warm-the-cache)). The first run after any driver or build change is a warm, never a measurement |
+| The log fills with translation lines for minutes; dispatches dropped `without a host pipeline` | Cold cache — the pipelines do not exist yet | Warm it. If it still drops when warm, `VICTORY_PIPELINE_WAIT_MS=10000` (queue item 3) |
+
+**The FSR 4 startup crash (the one almost everybody hits first)**
+
+| What you see | What it is | The fix |
+| --- | --- | --- |
+| `DeserializeComputePipelineStateX FAILED 0x80004001` with pass names like `FFX_FSR4_PASS_21..26`, `SPD`, `RCAS`; then a null read inside the title's own code (exit `0xC0000005`), or an invalid command → device removed `0x887A0006` → null deref in the vendor driver DLL | The Series S profile's shipped FSR 4 path, which only runs on RDNA4-class cards (Wall 1) | Patch 000: renderer 6 (the title's own temporal upscaler) + a render scale. If you wired in a substitute upscaler and see the same, its kernel list does not cover this title — measured, it declines at every size, and its fallback is this exact crash |
+
+**Runtime**
+
+| What you see | What it is | The fix |
+| --- | --- | --- |
+| Hundreds or thousands of `no upload buffer ... (0x8007000E) size=4194304` and the world renders **black and untextured** at interiors | The card is out of budget so the upload ring cannot allocate — textures never stream in | The memory wall, [Part 6](#part-6--the-memory-model-what-actually-crashes): release the render-target reserve (`VICTORY_CARD_ROOM_FOR_TARGETS_MB`), then patch 001 (mip drop), then the texture budget. `0x8007000E` always means the same wall |
+| `host GPU failure: a host state prelude did not record (0x8007000E)` then exit `0x887A0005` | The same wall, one stage later | Same fix, and one change per run so you know which one moved |
+| The title crashes deep into a run (minutes in) with a null read in the C runtime, and the crash context shows the title's arena ~98 % full | The *second* failure mode: the title's own allocations failing, not the card | [Part 6](#part-6--the-memory-model-what-actually-crashes) tells the two apart from the numbers printed every frame; the levers are the pagefile and the RAM-side budgets. Save the crash context on every crash |
+| Two title processes on one card | Machine-wide instability, then nonsense everywhere | One title process at a time. Always |
+
+**The picture, not the process**
+
+| What you see | What it is | The fix |
+| --- | --- | --- |
+| Skin and hair black, faces gone (eyes and teeth left) | The group-counter thread-ticket form on a 32-lane card | `VICTORY_THREAD_TICKET=0` (in `launchers/champion.cmd`). It is part of the shader cache key, so the shaders translate again on the first run with it |
+| Dark, empty-looking world after a render-scale change | Textures failing to upload (the `0x8007000E` row above) — not the scale | Fix the wall first; then check the scale (0.5 measured: no faster, and it does not shrink the interior texture demand) |
+
+**Looks alarming, is harmless**
+
+* `method not implemented object="command queue"` — a late vtable slot the layer stubs; runs fine.
+* The census's ~74 missing imports (a video preroll codec, an HTTP client, the ray builder) — the title runs without them.
+* `indirect records a frame ran empty for want of their list's budget (2^27), the largest cost of one 0` — zero-cost empties.
+* A frame line reading 30 fps with 8 draws — that is a menu, not the world. Measure in the world.
 
 ### Patch 3 — the interior lever (optional but measured)
 

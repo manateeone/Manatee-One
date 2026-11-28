@@ -200,7 +200,7 @@ depends on this cache being warm.
 ```bat
 rem translate every shader the archives contain (minutes, once per translator change)
 set VICTORY_CACHE_DIR=<your cache folder>
-victory.exe shaders <title folder>\shaders.rpf
+victory.exe shaders "<title folder>\<the shaders archive>"
 rem then make the pipelines earlier runs recorded, so the driver has them before a run needs one
 victory.exe warm --used
 ```
@@ -315,6 +315,17 @@ in brackets where measured.
 * **Hard working-set caps** — they kill a title that models a large memory footprint.
 * **Presets built for resizable-BAR machines with many cores** — what they do to the copy
   path costs whole frames on four cores without resizable BAR.
+
+### The fork landscape
+
+All public, all worth a clone — one folder each, never merged (see [Part 3](#part-3--the-fresh-install-checklist), step 7):
+
+| Fork | What it is |
+|---|---|
+| `Dathinel/victory-4gb` | The closest spec match to this hardware class in the whole scene. Source of the mip-dropping texture levers (drop levels with a side-length floor) and the long pipeline wait. |
+| `Mikulovefirefly/VIctory-GTX1080Ti` | Where the upscaler-directory integration comes from: one environment variable points the launcher at a different FidelityFX DLL folder. |
+| `skornuta/HelixSR` (+ its memory-stack companion) | An upscaler-injection project aimed at replacing the FSR 4 path with its own kernel. Measured here: it loads and runs, but declines this title's context at every size tried, and its fallback crashes harder. Wiring it in is easy; coverage of this title is the blocker. |
+| `trustno1-coder/VIctory-NVIDIA` | Reviewed for the NVIDIA-specific copy paths. Worth reading before touching the wait lists. |
 
 ---
 

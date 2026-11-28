@@ -1,0 +1,95 @@
+diff --git a/apps/victory/src/run.rs b/apps/victory/src/run.rs
+index 3600312..74bfc4b 100644
+--- a/apps/victory/src/run.rs
++++ b/apps/victory/src/run.rs
+@@ -481,6 +481,54 @@ struct LateDlls {
+     lock: LoaderLock,
+ }
+ 
++#[cfg(windows)]
++fn ffx_upscaler_dir(file: &str, cache_dir: &std::path::Path) -> Option<std::path::PathBuf> {
++    /// The FidelityFX upscaler DLL this title's loader asks for, and the name
++    /// a substitute for it ships under (HelixSR's PC build, and what AMD's own
++    /// installer puts in a game folder).
++    const XBOX: &str = "amd_fidelityfx_upscaler_xbox.dll";
++    const PC: &str = "amd_fidelityfx_upscaler_dx12.dll";
++    if !file.eq_ignore_ascii_case(XBOX) && !file.eq_ignore_ascii_case(PC) {
++        return None;
++    }
++    // The substitute, if we have one: the folder only ever serves this one
++    // DLL, so an unset or empty `VICTORY_FIDELITYFX_DIR` (or a folder without
++    // either name) leaves the title's own upscaler in place.
++    let dir = std::env::var_os("VICTORY_FIDELITYFX_DIR")?;
++    if dir.is_empty() {
++        return None;
++    }
++    let dir = std::path::PathBuf::from(dir);
++    let substitute = [dir.join(PC), dir.join(XBOX)].into_iter().find(|p| p.is_file())?;
++    // Staged under the name the loader asked for, in a folder of our own, so
++    // the mapping (and the title's lookups) see one name throughout. The
++    // folder only ever serves this one DLL, so whatever else it holds goes
++    // with it: the substitute may look for files beside **itself** (HelixSR's
++    // FSR 4 asks for AMD's original as `<name>.amd.dll` or
++    // `<name>.original.dll` next to it), and it is the staged copy they have
++    // to be next to.
++    let staged = cache_dir.join("fidelityfx");
++    if std::fs::create_dir_all(&staged).is_err() {
++        return None;
++    }
++    if std::fs::copy(&substitute, staged.join(file.to_ascii_lowercase())).is_err() {
++        return None;
++    }
++    let Some(substitute_name) = substitute.file_name().map(|n| n.to_os_string()) else {
++        return None;
++    };
++    if let Ok(rest) = std::fs::read_dir(&dir) {
++        for entry in rest.flatten() {
++            let name = entry.file_name();
++            if name == substitute_name {
++                continue;
++            }
++            let _ = std::fs::copy(entry.path(), staged.join(name));
++        }
++    }
++    Some(staged)
++}
++
+ #[cfg(windows)]
+ impl LateDlls {
+     /// Every `LoadLibrary` of the title comes here first. Returns a title
+@@ -502,9 +550,12 @@ impl LateDlls {
+             let new = {
+                 let mut mapped = self.mapped.lock().unwrap_or_else(|e| e.into_inner());
+                 let wanted = |dll: &str| title_dll(&self.host, dll) && image_named(dll).is_none();
++                // The title's own FidelityFX upscaler DLL can be replaced from
++                // a folder of our own ([`ffx_upscaler_dir`]).
++                let title_dir = ffx_upscaler_dir(file, &self.cache_dir).unwrap_or_else(|| self.title_dir.clone());
+                 let new = victory_loader::load_title_dll(
+                     file,
+-                    &self.title_dir,
++                    &title_dir,
+                     &self.cache_dir,
+                     &wanted,
+                 )?;
+@@ -635,6 +686,21 @@ mod absent_tests {
+ mod tests {
+     use std::sync::{Arc, Mutex};
+ 
++    /// The FidelityFX upscaler DLL can be replaced from a folder of our own;
++    /// nothing else can, and an unset or empty `VICTORY_FIDELITYFX_DIR` (or a
++    /// folder without the DLL) leaves the title's own upscaler in place.
++    #[test]
++    fn only_the_ffx_upscaler_is_replaced_and_only_from_a_folder_that_has_it() {
++        let cache = std::env::temp_dir().join(format!("victory-ffx-test-{}", std::process::id()));
++        let none = super::ffx_upscaler_dir("amd_fidelityfx_loader_xbox.dll", &cache);
++        assert!(none.is_none());
++        assert!(super::ffx_upscaler_dir("<the title executable>", &cache).is_none());
++        assert!(super::ffx_upscaler_dir("<a title-side module>.dll", &cache).is_none());
++        // No folder named: the title's own upscaler (the path the run takes).
++        assert!(super::ffx_upscaler_dir("AMD_FIDELITYFX_UPSCALER_XBOX.DLL", &cache).is_none());
++        let _ = std::fs::remove_dir_all(&cache);
++    }
++
+     #[test]
+     fn loader_lock_is_reentrant_and_exclusive() {
+         let lock = Arc::new(super::LoaderLock::default());

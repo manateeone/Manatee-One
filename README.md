@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="assets/manatee-logo.svg" width="720" alt="Manatee One"/>
+<img src="assets/manatee-logo.png" width="720" alt="Manatee One — a manatee in a helmet, Vice City palette"/>
 
 **Low-end · high seas — a measured playbook for playing an Xbox Series compatibility-layer port on a 4 GB NVIDIA card.**
 
@@ -30,6 +30,26 @@ broken picture, or a crash before the world) to **a stable picture at roughly 3�
 sessions that hold together for well past twenty minutes**, on the same card. None of it
 required new hardware. It required understanding three separate walls — and one of the fixes
 was a single number our own launcher had wrong.
+
+---
+
+## What is in the box
+
+```text
+patches/    000 + 001 + 002   the three patches, in apply order (GPL-3)
+launchers/  champion.cmd      the launcher that carries the measured 4 GB profile
+            overlay-mem.cmd   the same profile plus ONE experiment knob per run
+            mem-queue.cmd     run a list of variants back to back
+assets/     the logo (CC BY 4.0)
+LICENSE     GNU GPL-3.0 — for the patches and launchers
+LICENSE-docs  CC BY 4.0 — for the writing and the art
+NOTICE.md   what is here, what is deliberately not, and who wrote what
+```
+
+Everything that cannot be shared is left out on purpose: no binaries, no SDK DLLs, no
+shader caches, no logs, no dumps, and no game material of any kind — no title name, no
+identifier, no file names, no paths (`NOTICE.md` has the full statement). You fetch the
+Agility SDK and Rust yourself; the playbook says where.
 
 ---
 
@@ -140,7 +160,25 @@ cannot serve you a stale one.
 
 Public forks that already carry one or both patches exist; see
 [Part 8](#part-8--the-fork-landscape). If you start from a clone without them, the two-line
-edits above are the whole change.
+edits above are the whole change. **The exact, ready-to-apply patches are in
+[`patches/000-agility-sdk-and-own-upscaler.patch`](patches/000-agility-sdk-and-own-upscaler.patch)
+and [`patches/002-fidelityfx-upscaler-dir.patch`](patches/002-fidelityfx-upscaler-dir.patch)** —
+apply them in order, then build:
+
+```bat
+git apply patches\000-agility-sdk-and-own-upscaler.patch
+git apply patches\001-texture-drop-mips.patch
+git apply patches\002-fidelityfx-upscaler-dir.patch
+cargo build --release --locked -p victory --features agility-sdk
+```
+
+### Patch 3 — the interior lever (optional but measured)
+
+Not required to run, but the difference between an interior that loads and one that
+doesn't on a full card: [`patches/001-texture-drop-mips.patch`](patches/001-texture-drop-mips.patch)
+adds `VICTORY_TEXTURE_DROP_MIPS` / `VICTORY_TEXTURE_KEEP_SIDE`, ported from
+`Dathinel/victory-4gb`. Off by default — unset, the code takes exactly the old path.
+Full description in [`patches/README.md`](patches/README.md).
 
 ---
 
@@ -179,8 +217,13 @@ command, and it settles whether the new box is what you think it is.
 
 ```powershell
 # fxceless-lineage forks (the champion family)
+# 1. the three patches from this repository, in order
+git apply patches\000-agility-sdk-and-own-upscaler.patch
+git apply patches\001-texture-drop-mips.patch
+git apply patches\002-fidelityfx-upscaler-dir.patch
+# 2. build
 cargo build --release --locked -p victory --features agility-sdk
-# then, from the folder holding victory.exe:
+# 3. the Agility SDK beside the binary (fetch it from Microsoft - not in this repository)
 mkdir target\release\D3D12
 copy <Agility SDK>\D3D12Core.dll target\release\D3D12\
 ```
@@ -285,7 +328,10 @@ in brackets where measured.
 1. **The card-buffer budget at the build's own computed value** — see Part 6. [913 ms → 197 ms
    on a 4 GB card, 4 cores, 16 GB]
 2. **Render scale down to 0.66** (or the fork's equivalent) [1.4 → 3.1 fps with the upscaler
-   patch]. Save 0.5 for later — on a full card it can make interiors fail (see the queue).
+   patch]. **0.5 is measured and rejected** (2026-11-28, 4 GB card): no in-world fps gain —
+   the frame was already CPU-bound in "preparing" — and the interior hit the same VRAM wall,
+   2 GB over budget with 7 711 failed 4 MB upload allocations and a black, untextured
+   picture. Lowering the pixel count does not lower texture demand.
 3. **Pipeline wait length.** Longer waits trade responsiveness for completeness; the right
    value hangs off whether your cache is warm. Short waits (tens of ms) are the low-latency
    advice from the 4 GB community; long waits (seconds) belong to the warm case.
@@ -300,6 +346,16 @@ in brackets where measured.
    constants heap.
 8. **The RT-prep skip list**, one hash per pass that only feeds a ray-tracing builder that
    is off on this hardware class.
+
+### Measured since this playbook was first written (2026-11-28/29)
+
+One 4 GB card, 16 GB RAM, Windows 11, one change at a time:
+
+| Change | Result |
+| --- | --- |
+| Card-buffer budget at the build's own computed value (601 MB, not the inherited 256 pin) | **913 → 197 ms/frame**, preparing 307 → 81, GPU 223 → 97; first build that survives past every earlier death window (25 min, no crash) |
+| Render scale 0.5 | **Rejected** — see queue item 2 |
+| Interior on the same card | textures are the wall: 5.2 GB in use of a 3.2 GB budget, upload ring dead, picture untextured. Levers that attack it: the render-target reserve (`CARD_ROOM_FOR_TARGETS_MB`), mip dropping (patch 001), the texture budget pin |
 
 ### What not to bother with on this class of hardware
 
@@ -329,6 +385,15 @@ All public, all worth a clone — one folder each, never merged (see [Part 3](#p
 
 ---
 
+## License
+
+* **Code** (`patches/`, `launchers/`) — **GNU GPL-3.0**, as the works they modify
+  (`LICENSE`, verbatim). These are modified versions of upstream works; the marking,
+  the dates, the provenance and the corresponding-source pointer are in
+  [`NOTICE.md`](NOTICE.md).
+* **Writing and art** (`README.md`, this playbook, the logo) —
+  **Creative Commons Attribution 4.0** (`LICENSE-docs`).
+
 ## Contributing and redaction rules
 
 Issues and pull requests with **logs, frame lines, and switch sets** are the most useful
@@ -336,7 +401,8 @@ things you can bring. Rules:
 
 * Never name the title, its files, its identifier, or any path to it, in any file, issue,
   PR, or capture. Say "an Xbox Series title", "the Series S profile", "the fork under test".
-* Never commit captures, dumps, or save files.
+* Never commit captures, dumps, or save files, and no binaries — no SDK DLLs, no shader
+  caches, no run logs. Everything we ship is text and source you can audit.
 * Keep authorship of code you bring from elsewhere, and say where it came from.
 * State what you measured, on what hardware, and what you did not test — including the runs
   that got worse. Negative results are as valuable as fixes here.

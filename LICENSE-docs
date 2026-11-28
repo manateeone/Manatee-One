@@ -1,0 +1,15 @@
+Creative Commons Attribution 4.0 International (CC BY 4.0)
+
+Applies to: README.md, NOTICE.md, patches/README.md, and assets/manatee-logo.png.
+
+You are free to share and adapt the material for any purpose, even commercially,
+under the following terms:
+
+  * Attribution — you must give appropriate credit ("Manatee One"), provide a link
+    to the license, and indicate whether changes were made.
+
+Canonical legal text: https://creativecommons.org/licenses/by/4.0/legalcode
+Human-readable summary: https://creativecommons.org/licenses/by/4.0/
+
+The code in this repository (patches/ and launchers/) is NOT covered by this license;
+it is GNU GPL-3.0. See LICENSE.

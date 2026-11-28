@@ -92,5 +92,5 @@
           letter-spacing="10">ONE</text>
   </g>
   <text x="600" y="600" text-anchor="middle" font-size="26" fill="#eafcff" opacity="0.9"
-        letter-spacing="14">LOW&#8209;END&nbsp;&#183;&nbsp;HIGH&nbsp;SEAS</text>
+        letter-spacing="14">LOW&#8209;END&#160;&#183;&#160;HIGH&#160;SEAS</text>
 </svg>

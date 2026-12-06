@@ -1,6 +1,8 @@
 003 - larp: light for cards without ray tracing (GTX 10/16 series and older)
 
-Base: github.com/gamingwithhomie/larp tag v1.1.12 (0890fd3009923a129944a3ae8eff21adc47c72c7).
+Written against github.com/gamingwithhomie/larp tag v1.1.12 (0890fd3009923a129944a3ae8eff21adc47c72c7).
+Applies as is to v1.1.8 to v1.1.12. Older larp (tested v1.1.6): launchers\larp-lighting.bat
+merges it in and leaves out the one test-only part that larp has no test for.
 License: GPL-3.0-or-later, as larp. Bounce-light stand-in ported from Darner
 (github.com/tyr0nsur/Darner, crates/darner-gpu/src/ambient.rs, GPL-3.0-or-later).
 
@@ -1025,22 +1027,32 @@ index 97f99ca..c9a1755 100644
          // So are the view heap's null slot (it differs by host GPU) and the
          // null slot that ends the title's slots there (it follows from the
 diff --git a/crates/larp-gpu/src/shader_replace.rs b/crates/larp-gpu/src/shader_replace.rs
-index 703e855..a55b68f 100644
+index 703e855..f273260 100644
 --- a/crates/larp-gpu/src/shader_replace.rs
 +++ b/crates/larp-gpu/src/shader_replace.rs
-@@ -190,6 +190,12 @@ fn entry(hash: &str, stage: &str) -> Option<&'static File> {
- }
- 
- fn pick_heap_variant(file: &File) -> Option<&File> {
+@@ -655,6 +655,12 @@ fn fnv1(bytes: &[u8]) -> u64 {
+ /// constants, `user_data_dwords`, cover it). A view the translation already
+ /// declares must be declared at the same place; why not otherwise.
+ fn with_views(host: &HostShader, views: &[View]) -> Result<HostShader, String> {
 +    // A replacement that queries structure views needs host ray tracing: on a host
 +    // without, the device refuses it, and the translation (node tests answering as for
 +    // an empty structure, `larp_shader::emit`) runs instead.
++    if !views.is_empty() && larp_shader::emit::host_without_rays() {
++        return Err("it reads ray-tracing structures and this card has no ray tracing".to_owned());
++    }
+     let mut with = host.clone();
+     for v in views {
+         let root = RootType::Other(USER_RTAS + u32::from(v.k));
+@@ -892,6 +898,9 @@ pub fn untranslated(hash: &str, stage: &str) {
+ /// kind.
+ pub fn without_translation(hash: &str, stage: &str, native: &NativeProgram) -> Option<HostShader> {
+     let file = file(hash, stage)?;
 +    if !file.views.is_empty() && larp_shader::emit::host_without_rays() {
 +        return None;
 +    }
-     if larp_shader::emit::view_heap_limit() == (1 << 21) - 1 {
-         return file.wide.as_deref();
-     }
+     let f = file.interface.as_ref()?;
+     let refuse = |why: String| {
+         REFUSED.fetch_add(1, Relaxed);
 diff --git a/crates/larp-shader/src/emit/intersect.rs b/crates/larp-shader/src/emit/intersect.rs
 index f99ef23..2b68c00 100644
 --- a/crates/larp-shader/src/emit/intersect.rs

@@ -33,8 +33,8 @@ changed, by whom, and from where:
 | `patches/001-texture-drop-mips.patch` | `VICTORY_TEXTURE_DROP_MIPS` / `VICTORY_TEXTURE_KEEP_SIDE` | ported from **Dathinel/victory-4gb** (after miaohaixiang1-netizen), 2026-11-28 |
 | `patches/002-fidelityfx-upscaler-dir.patch` | `VICTORY_FIDELITYFX_DIR` — replace the title's upscaler DLL from a folder of your own | the pattern of **Mikulovefirefly/VIctory-GTX1080Ti**, 2026-11-28 |
 | `launchers/*.cmd` | redacted copies of the champion launchers, plus the measured 4 GB profile | Manatee One, 2026-11-29 |
-| `patches/003-larp-no-rt-lighting.patch` | light for cards without ray tracing, for CNF/larp (`gamingwithhomie/larp` v1.1.12) only | Manatee One, 2026-12-07; bounce-light stand-in ported from **Darner** (`crates/darner-gpu/src/ambient.rs`, GPL-3.0-or-later) |
-| `launchers/larp-lighting.bat` | fetches larp v1.1.12 source, applies 003, builds, installs into the user's own larp folder | Manatee One, 2026-12-07 |
+| `patches/003-larp-no-rt-lighting.patch` | light for cards without ray tracing, for CNF/larp builds (`gamingwithhomie/larp`, written against v1.1.12) only | Manatee One, 2026-12-07; bounce-light stand-in ported from **Darner** (`crates/darner-gpu/src/ambient.rs`, GPL-3.0-or-later) |
+| `launchers/larp-lighting.bat` | asks for a larp source (version from BUILD.txt, a tag, or a folder), applies 003, builds, installs into the user's own larp folder | Manatee One, 2026-12-07 |
 
 **Corresponding source (GPL-3 §6).** The patches apply to the public upstream tree
 `fxceless/victory-fork` (GPL-3.0); apply them with `git apply` from that tree's root.

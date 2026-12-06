@@ -81,3 +81,46 @@ upscale context at every size tried**, and its fallback — the shipped upscaler
 to build pipeline states on non-RDNA4 and can take the device down. The port is correct
 and generic; coverage of this title is the blocker. The code stays for the day a
 substitute covers it.
+---
+
+## 003 — larp: light for cards without ray tracing
+
+`003-larp-no-rt-lighting.patch` is for **larp** (`gamingwithhomie/larp`), tag `v1.1.12` only.
+It is not for the victory-lineage forks that 000–002 target.
+
+On a card with no hardware ray tracing (GTX 10/16 series and older), the title's ray-traced
+light finds nothing, and interiors render black. The patch makes two changes, and both apply
+only on such a card:
+
+1. **Ray queries.** Translated shaders answer ray queries as "nothing hit", instead of walking
+   acceleration structures that nothing builds. Shader replacements that need ray tracing are
+   skipped, so the device stops refusing those pipelines.
+2. **Bounce-light stand-in.** `LARP_AMBIENT` turns on a stand-in for the missing bounce light.
+   It is ported from Darner's `ambient.rs` (GPL-3.0-or-later), is off unless set, and never runs
+   on a card that traces rays.
+
+Start point on a GTX 1650 SUPER 4 GB: `LARP_AMBIENT=0.8`, `LARP_AMBIENT_AIR=1`,
+`LARP_AMBIENT_AIR_ROOM=1`. If the picture is too dark, raise `LARP_AMBIENT` to 1.0. If it is
+hazy, lower `LARP_AMBIENT_AIR`.
+
+The shader translation cache key changes, so the first start after installing translates
+shaders again.
+
+**Easy way:** put `launchers/larp-lighting.bat` in your larp v1.1.12 folder and double-click it.
+It downloads larp's source, applies this patch and builds it. It then puts the patched
+`larp.exe` in your folder, keeping the stock one as `bin\larp.stock.exe`, and adds the three
+switches to `bin\launch.ps1`.
+
+To undo: `larp-lighting.bat uninstall`.
+
+The script needs Git, Rust (rustup) and the Visual Studio Build Tools with "Desktop development
+with C++".
+
+**By hand:**
+
+```bat
+git -c core.autocrlf=false clone --depth 1 --branch v1.1.12 https://github.com/gamingwithhomie/larp
+cd larp
+git apply ..\patches\003-larp-no-rt-lighting.patch
+cargo build --release --locked -p larp
+```

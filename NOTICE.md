@@ -33,11 +33,17 @@ changed, by whom, and from where:
 | `patches/001-texture-drop-mips.patch` | `VICTORY_TEXTURE_DROP_MIPS` / `VICTORY_TEXTURE_KEEP_SIDE` | ported from **Dathinel/victory-4gb** (after miaohaixiang1-netizen), 2026-11-28 |
 | `patches/002-fidelityfx-upscaler-dir.patch` | `VICTORY_FIDELITYFX_DIR` — replace the title's upscaler DLL from a folder of your own | the pattern of **Mikulovefirefly/VIctory-GTX1080Ti**, 2026-11-28 |
 | `launchers/*.cmd` | redacted copies of the champion launchers, plus the measured 4 GB profile | Manatee One, 2026-11-29 |
+| `patches/003-larp-no-rt-lighting.patch` | light for cards without ray tracing, for CNF/larp (`gamingwithhomie/larp` v1.1.12) only | Manatee One, 2026-12-07; bounce-light stand-in ported from **Darner** (`crates/darner-gpu/src/ambient.rs`, GPL-3.0-or-later) |
+| `launchers/larp-lighting.bat` | fetches larp v1.1.12 source, applies 003, builds, installs into the user's own larp folder | Manatee One, 2026-12-07 |
 
 **Corresponding source (GPL-3 §6).** The patches apply to the public upstream tree
 `fxceless/victory-fork` (GPL-3.0); apply them with `git apply` from that tree's root.
 The techniques behind the levers come from the public forks named in `README.md`
 (Part 8) — those are their work, named and credited there.
+
+## Exception: shader entry-point names in patch 003
+
+Patch 003 has to find the light passes by name, so it contains four shader entry-point names (`CS_ScreenProbes_TemporalResolve`, `CS_CacheScreenSpaceRadiance`, `CS_AccumulateLocalLightInscatteringVolume`, `CS_SpatialFilterAlpha`). These same names are already public in larp's own GPL source (`crates/larp-gpu/src/draw.rs`, `crates/larp-shader/`), and the patch does not work without them. Nothing else in 003 names the title, its files, its identifier or any path, and it contains no hashes, dumps or captures.
 
 ## The logo
 

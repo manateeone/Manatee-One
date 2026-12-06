@@ -37,7 +37,9 @@ was a single number our own launcher had wrong.
 
 ```text
 patches/    000 + 001 + 002   the three patches, in apply order (GPL-3)
-launchers/  champion.cmd      the launcher that carries the measured 4 GB profile
+            003               CNF/larp v1.1.12 only: light for cards without ray tracing (GPL-3)
+launchers/  larp-lighting.bat builds + installs 003 into a larp v1.1.12 folder
+            champion.cmd      the launcher that carries the measured 4 GB profile
             overlay-mem.cmd   the same profile plus ONE experiment knob per run
             mem-queue.cmd     run a list of variants back to back
 assets/     the logo (CC BY 4.0)

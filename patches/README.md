@@ -89,7 +89,7 @@ substitute covers it.
 against `v1.1.12` and applies as is to `v1.1.8`–`v1.1.12`. `launchers/larp-lighting.bat` asks which larp
 to build: Enter = the version your Larp folder runs (its `BUILD.txt`), or a larp tag / branch / commit,
 or a larp source folder of your own (copied, never changed). On other versions it merges the patch in
-(tested: v1.1.6, and a 1.2.0 source) and stops with the clashing file names if it does not fit.
+(tested: v1.1.6, a 1.2.0 source, and the larp-based GimzzyLarp 3.0.0 source) and stops with the clashing file names if it does not fit.
 It is not for the victory-lineage forks that 000–002 target.
 
 On a card with no hardware ray tracing (GTX 10/16 series and older), the title's ray-traced

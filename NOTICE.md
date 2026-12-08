@@ -35,6 +35,10 @@ changed, by whom, and from where:
 | `launchers/*.cmd` | redacted copies of the champion launchers, plus the measured 4 GB profile | Manatee One, 2026-11-29 |
 | `patches/003-larp-no-rt-lighting.patch` | light for cards without ray tracing, for CNF/larp builds (`gamingwithhomie/larp`, written against v1.1.12) only | Manatee One, 2026-12-07; bounce-light stand-in ported from **Darner** (`crates/darner-gpu/src/ambient.rs`, GPL-3.0-or-later) |
 | `launchers/larp-lighting.bat` | asks for a larp source (version from BUILD.txt, a tag, or a folder), applies 003, builds, installs into the user's own larp folder | Manatee One, 2026-12-07 |
+| `patches/004-delusion-base-no-rt-lighting.patch` | no-RT lighting (patch 003's idea) for the DelusionFix 1.6.0 base with gleb4456's soft ray tracing; bounce-light stand-in ported from **Darner**; the title's exe name in a comment is replaced by a description | Manatee One, 2026-12-08 |
+| `release-v1/package/bin/launch.ps1`, `configure.ps1`, `options.ps1`, `libraries.ps1`, `release-v1/package/*.cmd`, `options.ini`, `bindings.ini` | redacted copies of the Retro-B package scripts: no title names, no title file names, no add-on identifiers; the game's `.exe` name is entered by the user as `game_exe` | Manatee One, 2026-12-08; based on the Retro-B package scripts (DelusionFix 1.6.0 + gleb soft RT) |
+
+**Not in this repository on purpose.** The larp layer itself (the `larp.exe` the package runs). Users download a larp base build (DelusionFix 1.6.0, gamingwithhomie/larp v1.1.12, or larpcity/larp) and apply these patches to it; see `release-v1/README.md`, Step 0.
 
 **Corresponding source (GPL-3 §6).** The patches apply to the public upstream tree
 `fxceless/victory-fork` (GPL-3.0); apply them with `git apply` from that tree's root.
